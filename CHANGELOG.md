@@ -4,6 +4,11 @@ All notable changes to this project are listed here ([Keep a Changelog](https://
 
 ## [Unreleased]
 
+- The index and the frames folder are readable by their owner only (0600 / 0700); before, they followed the
+  umask, so on systems with readable home folders other users could read everything that had been on screen.
+- `install.sh` as an update keeps a recorder you switched off: a disabled `afterimage.service` is no longer
+  re-enabled and restarted.
+
 ## [0.1.0] - 2026-11-24
 
 First release.

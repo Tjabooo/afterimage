@@ -105,6 +105,14 @@ impl Store {
             let _ = std::fs::create_dir_all(d);
         }
         let conn = Connection::open(db)?;
+        // everything that was on screen is in here: for the owner only, also where home folders are readable
+        // (SQLite gives its -wal and -shm files the mode of the database)
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::create_dir_all(frames_dir);
+            let _ = std::fs::set_permissions(db, std::fs::Permissions::from_mode(0o600));
+            let _ = std::fs::set_permissions(frames_dir, std::fs::Permissions::from_mode(0o700));
+        }
         conn.busy_timeout(std::time::Duration::from_secs(5))?;
         conn.execute_batch(SCHEMA)?;
         conn.execute_batch("PRAGMA synchronous = NORMAL;")?;
@@ -316,6 +324,15 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("frames/x")).unwrap();
         (Store::open(&d.join("i.db"), &d.join("frames")).unwrap(), d)
+    }
+
+    #[test]
+    fn index_and_frames_are_owner_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let (_s, d) = tmp("perm");
+        assert_eq!(std::fs::metadata(d.join("i.db")).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(std::fs::metadata(d.join("frames")).unwrap().permissions().mode() & 0o777, 0o700);
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]
